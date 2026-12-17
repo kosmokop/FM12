@@ -1,0 +1,114 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (VST3 + Standalone + installer)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF#refs/tags/v}"; else v="0.2.0"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Configure
+        run: cmake -B build -A x64 -DFM12_BUILD_RENDER_TOOL=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --target FM12Drums_VST3 FM12Drums_Standalone --parallel
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $iscc = Get-ChildItem "C:\Program Files*\Inno Setup 6\ISCC.exe" | Select-Object -First 1
+          & $iscc.FullName "/DMyAppVersion=${{ steps.ver.outputs.version }}" installer\FM12.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FM12-Windows-Installer
+          path: installer/Output/*.exe
+
+      # Loads the VST3 the way a host does, opens the editor and automates
+      # parameters; catches Windows-only crashes before anyone installs it.
+      - name: Validate with pluginval
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive pluginval.zip -DestinationPath pluginval -Force
+          $exe = Get-ChildItem -Recurse pluginval -Filter pluginval.exe | Select-Object -First 1
+          $vst3 = "build\FM12Drums_artefacts\Release\VST3\FM12 Drums.vst3"
+          $pvArgs = "--strictness-level 10 --validate-in-process --output-dir pluginval-logs --validate `"$vst3`""
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList $pvArgs -Wait -PassThru -NoNewWindow
+          Get-ChildItem -Recurse pluginval-logs -File -ErrorAction SilentlyContinue | ForEach-Object { "===== $($_.Name)"; Get-Content $_.FullName -Tail 150 }
+          "pluginval exit code: $($p.ExitCode)"
+          if ($p.ExitCode -ne 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pluginval-Windows-log
+          path: pluginval-logs
+          if-no-files-found: ignore
+
+  macos:
+    name: macOS (VST3 + AU + Standalone, universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -G Xcode -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DFM12_FORMATS="VST3;AU;Standalone" -DFM12_BUILD_RENDER_TOOL=OFF
+
+      - name: Build
+        run: cmake --build build --config Release --target FM12Drums_VST3 FM12Drums_AU FM12Drums_Standalone -- -quiet
+
+      - name: Package
+        run: |
+          cd build/FM12Drums_artefacts/Release
+          ditto -c -k --keepParent "VST3/FM12 Drums.vst3" "$GITHUB_WORKSPACE/FM12-Drums-VST3-mac.zip"
+          ditto -c -k --keepParent "AU/FM12 Drums.component" "$GITHUB_WORKSPACE/FM12-Drums-AU-mac.zip"
+          ditto -c -k --keepParent "Standalone/FM12 Drums.app" "$GITHUB_WORKSPACE/FM12-Drums-Standalone-mac.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FM12-macOS
+          path: FM12-Drums-*-mac.zip
+
+  # One job publishes the release once both builds are done, so the two
+  # builds don't race to create it. Needs a good Windows build; macOS optional.
+  release:
+    name: Release (v* tags only)
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success'
+    needs: [ windows, macos ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: FM12-*
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: FM12 Drums ${{ github.ref_name }}
+          body: |
+            **Windows:** run `FM12-Drums-*-Windows-Setup.exe`. It asks where to put the VST3 (Common Files\VST3 by default) and can also install the standalone app.
+            **macOS:** VST3, AU and Standalone zips (universal; not notarized).
+          files: dist/*
