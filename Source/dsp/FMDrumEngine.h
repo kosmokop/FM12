@@ -33,6 +33,10 @@ public:
 
     int getLatencySamples() const noexcept;
 
+    // Highest envelope level an operator reached since the last call, scaled
+    // by its level and velocity (0..1), then resets it. For the panel meters.
+    float takeOpMeter (int op) noexcept;
+
     // variant: hats 0 = closed, 1 = open | toms 0/1/2 = low/mid/high
     static bool mapNote (int midiNote, int& slot, int& variant) noexcept;
 
@@ -72,6 +76,7 @@ private:
     std::array<OpVoice, kNumOps> ops {};
     std::array<SlotVoice, kNumSlots> slots {};
     std::array<float, kNumOps> opOut {};
+    std::array<float, kNumOps> opMeter {};
     std::array<CrossMod, 2> xmods {};
 
     NoiseSource noise;

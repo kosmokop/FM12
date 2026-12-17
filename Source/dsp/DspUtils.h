@@ -106,6 +106,7 @@ public:
     }
 
     bool isActive() const noexcept { return stage != Stage::Idle; }
+    float current() const noexcept { return (float) value; }
 
     inline float next() noexcept
     {

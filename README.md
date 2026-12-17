@@ -1,8 +1,10 @@
-# FM12 Drums (working title) — v0.1 engine
+# FM12 Drums (working title) — v0.2
 
 An FM drum machine for Alien Enterprise. Twelve sine operators are shared across the kit. A **kit algorithm** decides which drum each operator belongs to and how the operators modulate each other. Every drum also has its own filtered noise source, and the clap uses noise only.
 
-This version has the full sound engine with a plain parameter list for an editor. The TX802-style panel comes next.
+This version has the full sound engine and its front panel: a rack unit in brushed aluminium with some wear, laid out like a TX802.
+
+![The FM12 Drums panel, editing the snare](docs/panel.jpg)
 
 ## Build
 
@@ -17,8 +19,22 @@ The VST3 is written to `build/FM12Drums_artefacts/Release/VST3/FM12 Drums.vst3`.
 
 - To also build the standalone app, add `--target FM12Drums_Standalone`. Formats are set with `-DFM12_FORMATS="VST3;AU;Standalone"`.
 - Set `PLUGIN_MANUFACTURER_CODE` in `CMakeLists.txt` to the code your other Alien Enterprise plugins use.
-- Headless tests: configure with `-DFM12_BUILD_TESTS=ON`, then build and run `fm12_tests`.
+- Tests: configure with `-DFM12_BUILD_TESTS=ON`. `fm12_tests` checks the processor without a display. `fm12_snapshot <folder>` renders the panel in several states to PNG files, then clicks and drags its controls and checks that they reach the plugin. It needs a display; on a Linux server, run it under `xvfb-run`.
 - Offline renderer (no JUCE needed): build `fm12_render`, then run `fm12_render <folder>`. It writes WAV files of every sound and a beat for each factory kit.
+
+## The panel
+
+The top half works like the front of a TX802. The tray below edits whatever is selected.
+
+- **Drum keys** select a drum and play it, so you hear what you're editing. **MASTER** opens the kit page: algorithm, cross-mod, drive and master level. The keys also light up when a drum plays from MIDI.
+- **Operator strip:** the 12 operators, coloured by the drum that owns them in the current algorithm. Each one lights up with its envelope as it plays. Clicking an operator selects its drum without playing it.
+- **Mode buttons:** *Kit Select* steps through the factory kits, *Sound Select* steps through the drums, and *Kit Edit* and *Sound Edit* put a parameter cursor on the display.
+- **Data entry:** the knob and −1 / +1 change the selected item; ◀ ▶ move the cursor.
+- **Values** everywhere can be dragged up or down (hold Shift for fine steps) or changed with the mouse wheel. Double-click a value to reset it to its default.
+- **Display:** right-click it to choose a green, amber or blue backlight.
+- **Window:** drag the bottom-right corner to resize it from half size to double size. The size and the backlight are saved with the project.
+
+The panel fonts are embedded from `resources/fonts` (SIL Open Font License, see the README there).
 
 ## MIDI notes (General MIDI drum map)
 
@@ -71,5 +87,4 @@ Both kits are exposed as plugin programs: *Kit A - Weighted* and *Kit B - Even +
 
 ## Next
 
-- TX802-style panel, where a Performance is a Kit and a Voice is a drum sound.
 - More algorithms, multi-outs per drum, user kit save/load.

@@ -75,6 +75,7 @@ void FMDrumEngine::reset()
     }
 
     opOut.fill (0.0f);
+    opMeter.fill (0.0f);
 
     for (auto* d : { &decim1L, &decim1R, &decim2L, &decim2R })
         d->reset();
@@ -229,7 +230,9 @@ void FMDrumEngine::trigger (int slot, int variant, float velocity01)
         v.env.trigger (op.attack, op.hold, std::min (kMaxDecayMs, op.decay * decayScale), osRate);
         v.active = op.level > 0.0f;
 
-        if (! v.active)
+        if (v.active)
+            opMeter[(size_t) i] = std::max (opMeter[(size_t) i], v.carrierGain);
+        else
             v.env.kill();
     }
 }
@@ -353,6 +356,20 @@ void FMDrumEngine::process (float* left, float* right, int numSamples) noexcept
         left[n] = l * masterGain;
         right[n] = r * masterGain;
     }
+
+    for (size_t i = 0; i < ops.size(); ++i)
+        if (ops[i].active)
+            opMeter[i] = std::max (opMeter[i], ops[i].env.current() * ops[i].carrierGain);
+}
+
+float FMDrumEngine::takeOpMeter (int op) noexcept
+{
+    if (op < 0 || op >= kNumOps)
+        return 0.0f;
+
+    const float level = opMeter[(size_t) op];
+    opMeter[(size_t) op] = 0.0f;
+    return level;
 }
 
 int FMDrumEngine::getLatencySamples() const noexcept

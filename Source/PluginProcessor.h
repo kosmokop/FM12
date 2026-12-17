@@ -5,6 +5,7 @@
 
 #include "dsp/FMDrumEngine.h"
 
+#include <array>
 #include <atomic>
 #include <vector>
 
@@ -45,10 +46,20 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
 
+    //==============================================================================
+    // For the panel (message thread)
+    void requestPreview (int slot) noexcept;                // plays the drum at the next block
+    juce::uint32 getHitCount (int slot) const noexcept;     // goes up each time the drum plays
+    float getOpLevel (int op) noexcept;                     // highest level since the last call
+
+    // Which page the panel shows, kept while the editor is closed
+    int uiDrum = fm12::kSnare, uiMode = 3, uiCursor = 0;
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void readParameters() noexcept;
     void applyKit (int index);
+    void countHit (int slot) noexcept;
 
     fm12::FMDrumEngine engine;
     fm12::EngineParams engineParams;
@@ -61,6 +72,10 @@ private:
 
     std::vector<float> scratchL, scratchR;
     int currentProgram = 0;
+
+    std::atomic<juce::uint32> previewRequests { 0 };
+    std::array<std::atomic<juce::uint32>, fm12::kNumSlots> hitCounts {};
+    std::array<std::atomic<float>, fm12::kNumOps> opLevels {};
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (FM12DrumsProcessor)
 };
