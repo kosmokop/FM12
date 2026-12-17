@@ -17,6 +17,8 @@ cmake --build build --config Release --target FM12Drums_VST3
 
 The VST3 is written to `build/FM12Drums_artefacts/Release/VST3/FM12 Drums.vst3`. Copy it to `C:\Program Files\Common Files\VST3` and rescan in Renoise.
 
+**Ready-made builds:** GitHub Actions builds a Windows installer, where you choose your VST3 folder, plus macOS VST3/AU/Standalone zips. It runs on every push to `main` and on every pull request, and checks the Windows VST3 with pluginval. Download the builds from the run's *Artifacts* section on the Actions tab. Push a `v*` tag (for example `v0.2.0`) to attach them to a GitHub release.
+
 - To also build the standalone app, add `--target FM12Drums_Standalone`. Formats are set with `-DFM12_FORMATS="VST3;AU;Standalone"`.
 - Set `PLUGIN_MANUFACTURER_CODE` in `CMakeLists.txt` to the code your other Alien Enterprise plugins use.
 - Tests: configure with `-DFM12_BUILD_TESTS=ON`. `fm12_tests` checks the processor without a display. `fm12_snapshot <folder>` renders the panel in several states to PNG files, then clicks and drags its controls and checks that they reach the plugin. It needs a display; on a Linux server, run it under `xvfb-run`.

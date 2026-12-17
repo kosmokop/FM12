@@ -41,7 +41,7 @@ MainPanel::MainPanel (FM12DrumsProcessor& p)
     addAndMakeVisible (algorithmButton);
     lcd.onBacklightChosen = [this] (int index)
     {
-        apvts.state.setProperty ("lcd", index, nullptr);
+        processor.uiBacklight = index;
         applyBacklight (index);
     };
 
@@ -125,7 +125,7 @@ MainPanel::MainPanel (FM12DrumsProcessor& p)
     mode = juce::jlimit (0, 3, processor.uiMode);
     cursor = juce::jmax (0, processor.uiCursor);
 
-    applyBacklight ((int) apvts.state.getProperty ("lcd", 0));
+    applyBacklight (processor.uiBacklight.load());
     resized();
     rebuild();
     startTimerHz (30);
@@ -472,7 +472,7 @@ void MainPanel::stepValue (int delta)
 void MainPanel::timerCallback()
 {
     // the host may restore a saved state while the window is open
-    if (const int backlight = (int) apvts.state.getProperty ("lcd", 0); backlight != shownBacklight)
+    if (const int backlight = processor.uiBacklight.load(); backlight != shownBacklight)
         applyBacklight (backlight);
 
     if (algorithm() != shownAlgorithm)

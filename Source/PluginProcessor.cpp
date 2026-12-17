@@ -264,6 +264,8 @@ void FM12DrumsProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     state.setProperty ("program", currentProgram, nullptr);
+    state.setProperty ("uiWidth", uiWidth.load(), nullptr);
+    state.setProperty ("lcd", uiBacklight.load(), nullptr);
 
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
@@ -277,6 +279,8 @@ void FM12DrumsProcessor::setStateInformation (const void* data, int sizeInBytes)
         {
             auto tree = juce::ValueTree::fromXml (*xml);
             currentProgram = juce::jlimit (0, fm12::kNumKits - 1, (int) tree.getProperty ("program", 0));
+            uiWidth = (int) tree.getProperty ("uiWidth", 0);
+            uiBacklight = juce::jlimit (0, 2, (int) tree.getProperty ("lcd", 0));
             apvts.replaceState (tree);
         }
     }

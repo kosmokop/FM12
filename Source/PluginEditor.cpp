@@ -17,7 +17,7 @@ FM12DrumsEditor::FM12DrumsEditor (FM12DrumsProcessor& p)
 {
     // Read the saved width first: setting the size limits below resizes the
     // window, and every resize stores the width.
-    int width = (int) processor.apvts.state.getProperty ("uiWidth", 0);
+    int width = processor.uiWidth.load();
     if (width <= 0)
         width = defaultWidth();
 
@@ -57,5 +57,5 @@ void FM12DrumsEditor::resized()
     panel.setBounds (0, 0, panelWidth, panelHeight);
     panel.setTransform (juce::AffineTransform::scale ((float) getWidth() / (float) panelWidth,
                                                       (float) getHeight() / (float) panelHeight));
-    processor.apvts.state.setProperty ("uiWidth", getWidth(), nullptr);
+    processor.uiWidth = getWidth();
 }

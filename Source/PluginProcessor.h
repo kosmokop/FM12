@@ -55,6 +55,10 @@ public:
     // Which page the panel shows, kept while the editor is closed
     int uiDrum = fm12::kSnare, uiMode = 3, uiCursor = 0;
 
+    // Window width (0 = not chosen yet) and display backlight, saved with the
+    // plugin state. Atomic because hosts may save from another thread.
+    std::atomic<int> uiWidth { 0 }, uiBacklight { 0 };
+
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
     void readParameters() noexcept;

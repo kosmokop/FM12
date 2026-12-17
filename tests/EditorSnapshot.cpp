@@ -193,7 +193,17 @@ void runChecks (FM12DrumsProcessor& processor, FM12DrumsEditor& editor)
     // the window keeps its size
     editor.setSize (900, 585);
     check (std::abs (panel.getTransform().mat00 - 0.75f) < 1.0e-4f, "panel scales with the window");
-    check ((int) processor.apvts.state.getProperty ("uiWidth") == 900, "window width is stored with the plugin");
+    check (processor.uiWidth.load() == 900, "window width is kept by the plugin");
+
+    // window size and backlight come back with a saved project
+    processor.uiBacklight = 1;
+    juce::MemoryBlock saved;
+    processor.getStateInformation (saved);
+    FM12DrumsProcessor restored;
+    restored.setStateInformation (saved.getData(), (int) saved.getSize());
+    check (restored.uiWidth.load() == 900 && restored.uiBacklight.load() == 1, "window size and backlight survive save/restore");
+    processor.uiBacklight = 0;
+
     editor.setSize (fm12ui::MainPanel::baseWidth, fm12ui::MainPanel::baseHeight);
 }
 struct Shot
